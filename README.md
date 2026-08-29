@@ -6,7 +6,7 @@ English | [简体中文](./docs/README.zh-CN.md)
 
 This CI is for small and middle rust project, which doesn't need complex CI/CD. It supports rust workspace, but only allows build and upload from one package. (request features if you want more packages to build :) And it supports building multi features, bins and lib.
 
-**You don't need to worry about openssl deps, this action will solve it.** This action will automatically detect openssl, and add `vendored` feature.
+**You don't need to worry about openssl deps, this action will solve it.** This action will automatically detect openssl, and add `vendored` feature. You can set `openssl_vendored: "false"` to disable this behavior.
 
 If you are using nightly or other channels, please add it to `rust-toolchain.toml`.
 
@@ -14,7 +14,14 @@ This action will automatically setup rust dev environment, and other tools like 
 
 ## Usage
 
-Please set your Github token before using this action. The example below uses `GH_TOKEN` as the secret name, you can change it to your own secret name.
+### Prerequisites
+
+Your workflow must have `contents: write` permission if you don't use custom token:
+
+```yaml
+permissions:
+  contents: write
+```
 
 ### Simple
 
@@ -26,6 +33,8 @@ on:
   push:
     tags:
       - "v*"
+permissions:
+  contents: write
 jobs:
   release:
     runs-on: ${{ matrix.os }}
@@ -33,7 +42,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: test build rust project
         uses: lxl66566/rust-simple-release@main
         with:
@@ -41,12 +50,11 @@ jobs:
             aarch64-unknown-linux-gnu
             aarch64-unknown-linux-musl
             x86_64-pc-windows-msvc
+            aarch64-pc-windows-msvc
             x86_64-unknown-linux-musl
             x86_64-unknown-linux-gnu
             aarch64-apple-darwin
             x86_64-apple-darwin
-
-          token: ${{ secrets.GH_TOKEN }}
 ```
 
 ### Full
@@ -57,6 +65,8 @@ on:
   push:
     tags:
       - "v*"
+permissions:
+  contents: write
 jobs:
   basic_test:
     runs-on: ${{ matrix.os }}
@@ -64,7 +74,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: test build rust project
         uses: lxl66566/rust-simple-release@main
         with:
@@ -74,6 +84,7 @@ jobs:
             aarch64-unknown-linux-gnu
             aarch64-unknown-linux-musl
             x86_64-pc-windows-msvc
+            aarch64-pc-windows-msvc
             x86_64-unknown-linux-musl
             x86_64-unknown-linux-gnu
             aarch64-apple-darwin
@@ -102,9 +113,11 @@ jobs:
           # release create options, see https://cli.github.com/manual/gh_release_create
           release_options: --draft --title 123
 
-          # GITHUB TOKEN, **REQUIRED**
-          token: ${{ secrets.GH_TOKEN }}
+          # Whether to vendor openssl, defaults to auto detect deps
+          openssl_vendored: "false"
 
+          # GITHUB TOKEN (optional), if you need to use custom token, set it here
+          token: ${{ secrets.GH_TOKEN }}
         env:
           # debug level, print more logs
           debug: 1

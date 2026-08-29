@@ -6,7 +6,7 @@
 
 此 CI 适用于不需要复杂 CI/CD 的中小型 rust 项目。它支持 rust workspace，但一次只允许从一个 package 构建和上传。（如果您想构建更多 package，请开 issue 进行 feature request）它还支持声明 features，bins 和 lib 的任意组合。
 
-**您无需担心 openssl 造成的问题，此 action 已帮您解决。** action 会自动检测 openssl，并添加 `vendored` feature。
+**您无需担心 openssl 造成的问题，此 action 已帮您解决。** action 会自动检测 openssl，并添加 `vendored` feature。您可以通过 `openssl_vendored: "false"` 关闭此行为。
 
 如果您使用 nightly 或其他 channels，请将其添加到 `rust-toolchain.toml` 中。
 
@@ -14,7 +14,14 @@
 
 ## 使用
 
-请在使用此操作前设置 Github token。下面的示例使用 `GH_TOKEN` 作为 secret name，您可以使用任意 secret name。
+### 前置要求
+
+如果不使用自定义 TOKEN，你的工作流必须声明 `contents: write` 权限：
+
+```yaml
+permissions:
+  contents: write
+```
 
 ### 简单
 
@@ -26,6 +33,8 @@ on:
   push:
     tags:
       - "v*"
+permissions:
+  contents: write
 jobs:
   release:
     runs-on: ${{ matrix.os }}
@@ -33,7 +42,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: test build rust project
         uses: lxl66566/rust-simple-release@main
         with:
@@ -41,12 +50,11 @@ jobs:
             aarch64-unknown-linux-gnu
             aarch64-unknown-linux-musl
             x86_64-pc-windows-msvc
+            aarch64-pc-windows-msvc
             x86_64-unknown-linux-musl
             x86_64-unknown-linux-gnu
             aarch64-apple-darwin
             x86_64-apple-darwin
-
-          token: ${{ secrets.GH_TOKEN }}
 ```
 
 ### 所有配置
@@ -57,6 +65,8 @@ on:
   push:
     tags:
       - "v*"
+permissions:
+  contents: write
 jobs:
   basic_test:
     runs-on: ${{ matrix.os }}
@@ -64,7 +74,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: test build rust project
         uses: lxl66566/rust-simple-release@main
         with:
@@ -74,6 +84,7 @@ jobs:
             aarch64-unknown-linux-gnu
             aarch64-unknown-linux-musl
             x86_64-pc-windows-msvc
+            aarch64-pc-windows-msvc
             x86_64-unknown-linux-musl
             x86_64-unknown-linux-gnu
             aarch64-apple-darwin
@@ -101,7 +112,10 @@ jobs:
           # release 创建选项, 查看 https://cli.github.com/manual/gh_release_create
           release_options: --draft --title 123
 
-          # GITHUB TOKEN, **必填**
+          # 是否 vendor openssl，默认为自动检测依赖
+          openssl_vendored: "false"
+
+          # GITHUB TOKEN（选填），如果你需要使用自定义的 TOKEN，请在此处设置
           token: ${{ secrets.GH_TOKEN }}
 
         env:
